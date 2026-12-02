@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 from .autoddg import AutoDDG
-from .description import DatasetDescription, DatasetDescriptionGenerator, SearchFocusedDescription
+from .description import (
+    DatasetDescription,
+    DatasetDescriptionGenerator,
+    RecordDescriptionGenerator,
+    RecordFile,
+    SearchFocusedDescription,
+)
 from .evaluation import (
     GPT4oMiniPairwiseEvaluator,
     GPT4oPairwiseEvaluator,
@@ -36,6 +42,8 @@ __all__ = [
     "LLMClient",
     "LocalLLMClient",
     "OpenAICompatibleClient",
+    "RecordDescriptionGenerator",
+    "RecordFile",
     "SearchFocusedDescription",
     "SemanticProfiler",
     "profile_dataset",

@@ -25,6 +25,40 @@ dataset_description:
   system_message: |
     You are an assistant for a dataset search engine. Your goal is to improve the readability of dataset descriptions for dataset search engine users.
 
+record_description:
+  # One description for a whole record (a deposit with several tables, a README, a linked paper),
+  # for a curator to edit. The pieces are joined with one blank line between them, in this order:
+  # introduction, documentation, provenance, tables, closing. A piece whose input is missing is left
+  # out. Unlike dataset_description there is no system message: the record prompt was tuned and
+  # evaluated without one.
+  introduction: |
+    Draft the description for a dataset record in {repository}, for a curator to edit.
+
+    Record title: {title}
+  documentation_instruction: |
+    Documentation (README / codebook):
+    {documentation}
+  provenance_instruction: |
+    Provenance from the linked paper (from its methods, data and funding sections):
+    {provenance}
+
+    The paper describes the whole study; this record may hold only part of its data. Describe the tables below as the record's data, and use the paper only for who made the data, why, and how it was collected. If the paper names data that is not in these tables, do not say the record contains it.
+  tables_instruction: |
+    Tables in the record (profiled over every row):
+    {tables}
+  # Added under a table's profile when the caller has column meanings (semantic types, codebook
+  # value labels, or AutoDDG's semantic profile).
+  semantics_label: "Column meanings:"
+  closing_instruction: |
+    Write {min_words} to {max_words} words: what the data is and covers (variables, place, time span, size), who
+    produced it and why, and how it was collected, as far as the inputs say. State only what the
+    inputs support; leave out anything they don't say rather than guessing{missing_info_rule}. Plain prose, no headings.
+
+    Return JSON only: {{"description": "..."}}
+  # Optional, inserted into the closing instruction (forbid_unknown_lines=True). Without a README,
+  # models tend to write "the methodology is not specified", which is filler at best.
+  missing_info_rule: ', and never write that something is "not specified" or "not available"'
+
 search_expansion:
   template: |
     Dataset Overview:
