@@ -104,6 +104,7 @@ class RecordDescriptionGenerator:
         documentation: str | None = None,
         provenance: str | None = None,
         forbid_unknown_lines: bool = False,
+        relations: str | None = None,
     ) -> str:
         """
         The prompt for one record, without calling the model
@@ -116,6 +117,8 @@ class RecordDescriptionGenerator:
                 line (e.g. a provenance sheet), if there is one
             forbid_unknown_lines: Also tell the model never to write that something is "not
                 specified"; worth it for records without documentation
+            relations: Links between the record's files that the caller found (shared keys,
+                split tables, code that reads a table), one per line
 
         Returns:
             The prompt
@@ -131,6 +134,8 @@ class RecordDescriptionGenerator:
         if provenance:
             parts.append(p["provenance_instruction"].format(provenance=provenance))
         parts.append(p["tables_instruction"].format(tables=tables))
+        if relations:
+            parts.append(p["relations_instruction"].format(relations=relations))
         parts.append(
             p["closing_instruction"].format(
                 min_words=self.min_words,
@@ -161,6 +166,7 @@ class RecordDescriptionGenerator:
         documentation: str | None = None,
         provenance: str | None = None,
         forbid_unknown_lines: bool = False,
+        relations: str | None = None,
     ) -> tuple[str, str]:
         """
         Call the model and return prompt and description
@@ -171,7 +177,9 @@ class RecordDescriptionGenerator:
             (prompt, description)
         """
 
-        prompt = self.build_prompt(title, files, documentation, provenance, forbid_unknown_lines)
+        prompt = self.build_prompt(
+            title, files, documentation, provenance, forbid_unknown_lines, relations
+        )
         response = self.llm_client.chat_completions_create(
             model=self.model,
             messages=[{"role": "user", "content": prompt}],

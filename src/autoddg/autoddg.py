@@ -280,6 +280,7 @@ class AutoDDG:
         documentation: str | None = None,
         provenance: str | None = None,
         forbid_unknown_lines: bool = False,
+        relations: str | None = None,
     ) -> tuple[str, str]:
         """
         Produce one description for a whole record (several tables, documentation, a paper)
@@ -301,6 +302,8 @@ class AutoDDG:
             provenance: What a linked paper says about how the data came about, if known
             forbid_unknown_lines: Also tell the model never to write that something is "not
                 specified" (useful without documentation)
+            relations: Links between the record's files found by the caller (shared key
+                columns, split tables, code that reads a table), one per line
 
         Returns:
             (prompt, description)
@@ -312,6 +315,7 @@ class AutoDDG:
             documentation=documentation,
             provenance=provenance,
             forbid_unknown_lines=forbid_unknown_lines,
+            relations=relations,
         )
 
     def profile_dataframe(

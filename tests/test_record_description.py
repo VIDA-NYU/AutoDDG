@@ -191,3 +191,23 @@ def test_autoddg_describe_record():
         "Draft the description for a dataset record in NYU's research data repository"
     )
     assert len(client.calls) == 1
+
+
+def test_relations_go_after_the_tables_and_are_optional():
+    relations = "- experiment.csv and preliminary.csv share the key column participant_id"
+    with_rel = generator().build_prompt("T", FILES, relations=relations)
+    without = generator().build_prompt("T", FILES)
+    assert without == V0.format(title="T", documentation="", tables=TABLES)
+    assert (
+        f"{TABLES}\n\nHow the record's files relate "
+        "(found in the data and the record's metadata):\n"
+        f"{relations}\n\nWrite 120 to 200 words" in with_rel
+    )
+
+
+def test_autoddg_describe_record_passes_relations():
+    client = FakeClient()
+    pipe = AutoDDG(client=client, model_name="gemini")
+    prompt, _ = pipe.describe_record("T", FILES, relations="- a.csv is split over 3 files")
+    assert "- a.csv is split over 3 files" in client.calls[0]["messages"][0]["content"]
+    assert "- a.csv is split over 3 files" in prompt

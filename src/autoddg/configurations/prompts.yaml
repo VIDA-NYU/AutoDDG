@@ -28,7 +28,7 @@ dataset_description:
 record_description:
   # One description for a whole record (a deposit with several tables, a README, a linked paper),
   # for a curator to edit. The pieces are joined with one blank line between them, in this order:
-  # introduction, documentation, provenance, tables, closing. A piece whose input is missing is left
+  # introduction, documentation, provenance, tables, relations, closing. A piece whose input is missing is left
   # out. Unlike dataset_description there is no system message: the record prompt was tuned and
   # evaluated without one.
   introduction: |
@@ -46,6 +46,12 @@ record_description:
   tables_instruction: |
     Tables in the record (profiled over every row):
     {tables}
+  # Optional, after the tables: links between the record's files that the caller found itself
+  # (shared key columns, one table split over files, code that reads a table, related records).
+  # Given as facts so the model doesn't have to guess them.
+  relations_instruction: |
+    How the record's files relate (found in the data and the record's metadata):
+    {relations}
   # Added under a table's profile when the caller has column meanings (semantic types, codebook
   # value labels, or AutoDDG's semantic profile).
   semantics_label: "Column meanings:"
