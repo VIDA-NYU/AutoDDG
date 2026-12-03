@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import warnings
 from typing import Any
 
@@ -7,13 +8,11 @@ from beartype import beartype
 
 from .base import LLMClient
 
-try:
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-
-    TRANSFORMERS_AVAILABLE = True
-except ImportError:
-    TRANSFORMERS_AVAILABLE = False
+# torch and transformers are imported where they are used, so that `import autoddg` stays light
+TRANSFORMERS_AVAILABLE = all(
+    importlib.util.find_spec(name) is not None for name in ("torch", "transformers")
+)
+if not TRANSFORMERS_AVAILABLE:
     warnings.warn(
         "transformers and torch not available. " "Install with: pip install transformers torch",
         stacklevel=2,
@@ -47,6 +46,8 @@ class LocalLLMClient(LLMClient):
                 "transformers and torch are required for local LLM support. "
                 "Install with: pip install transformers torch"
             )
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.model_name = model_name
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -156,6 +157,8 @@ class LocalLLMClient(LLMClient):
         # Format messages into prompt
         prompt, prompt_tokens = self._format_messages(messages)
 
+        import torch
+
         # Tokenize
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
 
@@ -221,6 +224,8 @@ class LocalLLMClient(LLMClient):
         Returns:
             List of response dicts compatible with OpenAI API format
         """
+        import torch
+
         # Format all prompts
         prompts = []
         prompt_token_counts = []
