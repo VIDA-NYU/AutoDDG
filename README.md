@@ -57,10 +57,10 @@ pip install git+https://github.com/VIDA-NYU/AutoDDG@main
 
 **Data profiling** uses [atlas-profiler](https://github.com/VIDA-NYU/atlas-profiler) 0.1.0 or
 later. Until that version is on PyPI, `uv sync` installs it from GitHub (see `[tool.uv.sources]` in
-`pyproject.toml`); with pip, install it first:
+`pyproject.toml`); with pip, install it first, at the commit pinned in `uv.lock`:
 
 ```bash
-pip install git+https://github.com/VIDA-NYU/atlas-profiler@feat/html-report
+pip install git+https://github.com/VIDA-NYU/atlas-profiler@9cc1b2809d5088efac956125b86e720dc084dd01
 ```
 
 atlas-profiler depends on PyTorch for its optional spatial column classifier, so installs include

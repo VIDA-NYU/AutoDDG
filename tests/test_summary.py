@@ -10,8 +10,10 @@ import io
 import numpy as np
 import pandas as pd
 import pytest
+from profiler.core import RANDOM_SEED
 
 from autoddg.profiling import profile_dataset, profile_metadata, summarize
+from autoddg.profiling.summary import _date
 
 
 def column_line(text: str) -> str:
@@ -95,12 +97,24 @@ def test_large_frame_is_sampled():
 
 def test_extremes_and_missing_values_cover_every_row_of_a_sampled_frame():
     frame = wide_frame(21_000)
-    frame.loc[20_999, "c0"] = 1e9  # a single row, likely left out of the sample
+    days = pd.Timestamp("2000-01-01") + pd.to_timedelta(np.arange(len(frame)) % 3650, unit="D")
+    frame["d"] = days.strftime("%Y-%m-%d")
+    # The sampled rows depend only on the row count and the profiled row count, not on the values,
+    # so a first run gives the rows left out of the sample
+    profiled = profile_metadata(frame)["nb_profiled_rows"]
+    in_sample = set(frame.sample(profiled, random_state=RANDOM_SEED).index)
+    left_out = [row for row in frame.index if row not in in_sample]
+    big, early = left_out[-1], left_out[0]
+    frame.loc[big, "c0"] = 1e9
+    frame.loc[early, "d"] = "1950-06-15"
     frame.loc[:2099, "c1"] = np.nan  # 10% missing
     metadata = profile_metadata(frame)
-    assert metadata["sampled"]
+    assert metadata["sampled"] and metadata["nb_profiled_rows"] == profiled
+    assert big not in in_sample and early not in in_sample
     assert metadata["columns"][0]["maximum"] == 1e9
     assert metadata["columns"][1]["missing_values_ratio"] == pytest.approx(0.1)
+    dates = metadata["columns"][-1]
+    assert _date(dates["earliest"]) == "1950-06-15"
 
 
 def test_dates_in_mixed_formats_fall_back_to_the_profiled_rows():
