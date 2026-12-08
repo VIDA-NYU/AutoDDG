@@ -138,3 +138,10 @@ def test_index_turned_into_columns_as_atlas_profiler_does():
     big = pd.concat([frame] * 300)  # over two million values, so sampled; not a row-number index
     sampled = profile_metadata(big)
     assert sampled["sampled"] and len(sampled["columns"]) == 4
+
+
+def test_date_formats_timestamps_before_1970_in_utc():
+    # datetime.fromtimestamp raises OSError for negative timestamps on Windows
+    assert _date(-616_896_000) == "1950-06-15"
+    assert _date(0) == "1970-01-01"
+    assert _date(1_700_000_000.5) == "2023-11-14"
