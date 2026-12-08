@@ -57,9 +57,7 @@ _SCALES = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
 _SCALE = r"(?:\s+(thousand|million|billion|trillion)\b)?"
 # A number written in prose: 3,619 / 12.5 / 40% / -73.9 / 17.5 million; not part of a word or of
 # an identifier such as COVID-19 or 18b
-_SINGLE = re.compile(
-    rf"(?<![\w.\-/])({_SIGNED}){_PCT}{_SCALE}(?![\w\-/]|\.\d)", re.IGNORECASE
-)
+_SINGLE = re.compile(rf"(?<![\w.\-/])({_SIGNED}){_PCT}{_SCALE}(?![\w\-/]|\.\d)", re.IGNORECASE)
 _RANGE = re.compile(
     rf"(?<![\w.\-/])(?:(?P<between>between)\s+)?{_APPROX}\$?(?P<low>{_SIGNED})"
     rf"(?P<low_pct>\s*(?:%|percent\b))?(?:\s+(?P<low_scale>thousand|million|billion|trillion)\b)?"
