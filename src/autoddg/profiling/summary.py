@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import warnings
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import numpy
@@ -156,8 +156,11 @@ def _number(value: Any) -> str:
 
 
 def _date(timestamp: float) -> str:
-    # atlas-profiler's timestamps are UTC; formatting them in the local time zone shifts the dates
-    return datetime.fromtimestamp(timestamp, tz=timezone.utc).strftime("%Y-%m-%d")
+    # atlas-profiler's timestamps are UTC; formatting them in the local time zone shifts the dates.
+    # Not datetime.fromtimestamp: it fails on dates before 1970 on Windows.
+    return (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=timestamp)).strftime(
+        "%Y-%m-%d"
+    )
 
 
 @beartype
