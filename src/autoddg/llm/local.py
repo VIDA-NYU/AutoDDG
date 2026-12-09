@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import warnings
 from typing import Any
 
@@ -7,13 +8,11 @@ from beartype import beartype
 
 from .base import LLMClient
 
-try:
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-
-    TRANSFORMERS_AVAILABLE = True
-except ImportError:
-    TRANSFORMERS_AVAILABLE = False
+# torch and transformers are imported where they are used, so that `import autoddg` stays light
+TRANSFORMERS_AVAILABLE = all(
+    importlib.util.find_spec(name) is not None for name in ("torch", "transformers")
+)
+if not TRANSFORMERS_AVAILABLE:
     warnings.warn(
         "transformers and torch not available. " "Install with: pip install transformers torch",
         stacklevel=2,
@@ -47,6 +46,8 @@ class LocalLLMClient(LLMClient):
                 "transformers and torch are required for local LLM support. "
                 "Install with: pip install transformers torch"
             )
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.model_name = model_name
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -156,6 +157,8 @@ class LocalLLMClient(LLMClient):
         # Format messages into prompt
         prompt, prompt_tokens = self._format_messages(messages)
 
+        import torch
+
         # Tokenize
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
 
@@ -180,8 +183,8 @@ class LocalLLMClient(LLMClient):
         response_text = self.tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
 
         # Calculate token usage
-        total_tokens = outputs.shape[1]
-        completion_tokens = total_tokens - prompt_tokens
+        completion_tokens = len(generated_tokens)
+        total_tokens = prompt_tokens + completion_tokens
 
         return {
             "choices": [
@@ -221,6 +224,8 @@ class LocalLLMClient(LLMClient):
         Returns:
             List of response dicts compatible with OpenAI API format
         """
+        import torch
+
         # Format all prompts
         prompts = []
         prompt_token_counts = []
@@ -252,20 +257,23 @@ class LocalLLMClient(LLMClient):
                     **kwargs,
                 )
 
-            # Decode responses
+            # Decode responses. With left padding every row of the input has the padded
+            # length, so the generated tokens of every row start at the same offset
+            input_length = inputs["input_ids"].shape[1]
             responses = []
             for i, (_prompt, prompt_tokens) in enumerate(
                 zip(prompts, prompt_token_counts, strict=True)
             ):
-                input_length = inputs["attention_mask"][i].sum().item()
                 generated_tokens = outputs[i][input_length:]
+                # Rows that stop early are padded on the right; drop the padding
+                if self.tokenizer.pad_token_id is not None:
+                    generated_tokens = generated_tokens[
+                        generated_tokens != self.tokenizer.pad_token_id
+                    ]
                 response_text = self.tokenizer.decode(
                     generated_tokens, skip_special_tokens=True
                 ).strip()
 
-                # Calculate token usage
-                # Note: outputs[i] includes both input and generated tokens
-                # input_length is the actual input length (excluding padding)
                 completion_tokens = len(generated_tokens)
                 total_tokens = prompt_tokens + completion_tokens
 
