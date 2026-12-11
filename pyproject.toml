@@ -84,10 +84,6 @@ dev = [
 [tool.uv]
 default-groups = ["dev"]
 
-[tool.uv.sources]
-# atlas-profiler 0.1.0 is not on PyPI yet; build it from GitHub until it is
-atlas-profiler = { git = "https://github.com/VIDA-NYU/atlas-profiler", branch = "feat/html-report" }
-
 [tool.black]
 line-length = 100
 target-version = ["py310"]
