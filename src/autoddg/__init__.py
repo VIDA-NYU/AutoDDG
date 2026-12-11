@@ -17,7 +17,7 @@ from .profiling import SemanticProfiler, profile_dataset
 from .report import DescriptionReport
 from .topic import DatasetTopicGenerator
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"
 
 __all__ = [
     "AutoDDG",
