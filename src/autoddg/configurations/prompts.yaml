@@ -58,7 +58,7 @@ record_description:
   closing_instruction: |
     Write {min_words} to {max_words} words: what the data is and covers (variables, place, time span, size), who
     produced it and why, and how it was collected, as far as the inputs say. State only what the
-    inputs support; leave out anything they don't say rather than guessing{missing_info_rule}. Plain prose, no headings.
+    inputs support; leave out anything they don't say rather than guessing{missing_info_rule}. Take ranges, dates and counts from the column profiles, not the first rows, and don't give the record or its files a title or name of your own. Plain prose, no headings.
 
     Return JSON only: {{"description": "..."}}
   # Optional, inserted into the closing instruction (forbid_unknown_lines=True). Without a README,

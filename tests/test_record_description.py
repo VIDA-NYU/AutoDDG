@@ -26,7 +26,8 @@ class FakeClient(LLMClient):
         return {"choices": [{"message": {"role": "assistant", "content": self.reply}}]}
 
 
-# The record prompt as it was tuned and evaluated (baseline "V0"), written out by hand so the
+# The record prompt as it was tuned and evaluated (baseline "V0"), plus two rules added after the
+# evaluation (ranges from the profiles, no invented names); written out by hand so the
 # yaml pieces are checked against it character for character.
 V0 = (
     (
@@ -42,7 +43,7 @@ Record title: {title}
 
 Write 120 to 200 words: what the data is and covers (variables, place, time span, size), who
 produced it and why, and how it was collected, as far as the inputs say. State only what the
-inputs support; leave out anything they don't say rather than guessing. Plain prose, no headings.
+inputs support; leave out anything they don't say rather than guessing. Take ranges, dates and counts from the column profiles, not the first rows, and don't give the record or its files a title or name of your own. Plain prose, no headings.
 
 Return JSON only: {{"description": "..."}}
 """
