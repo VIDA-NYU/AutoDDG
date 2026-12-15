@@ -57,8 +57,10 @@ class RecordDescriptionGenerator:
         repository: How the prompt names the repository, e.g. "NYU's research data repository"
         min_words: Lower end of the requested length
         max_words: Upper end of the requested length
-        max_file_chars: Each table's profile text is cut to this many characters (None: no cut)
-        max_tables_chars: All tables together are cut to this many characters (None: no cut)
+        max_file_chars: Cut each table's profile text to this many characters. Default None, no cut:
+            on UltraViolet, feeding every table whole raised curator-claim recall (51% to 58%) with fewer
+            unbacked claims; set a cap only for a model with a small context window
+        max_tables_chars: Cut all tables together to this many characters. Default None, no cut
     """
 
     def __init__(
@@ -69,8 +71,8 @@ class RecordDescriptionGenerator:
         repository: str = "a research data repository",
         min_words: int = 120,
         max_words: int = 200,
-        max_file_chars: int | None = 2500,
-        max_tables_chars: int | None = 12000,
+        max_file_chars: int | None = None,
+        max_tables_chars: int | None = None,
     ) -> None:
         if isinstance(client, LLMClient):
             self.llm_client = client

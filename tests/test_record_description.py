@@ -129,10 +129,10 @@ def test_per_file_cut_applies_to_the_profile_only():
     assert "### wide.csv (time 2001 to 2021)\n" + "x" * 100 + "\n\nWrite 120" in prompt
 
 
-def test_total_cut_and_no_cut():
+def test_no_cut_by_default_and_total_cut_on_request():
     files = [RecordFile(name=f"t{i}.csv", profile_text="y" * 1000) for i in range(20)]
-    cut = generator().build_prompt("T", files)
-    whole = generator(max_file_chars=None, max_tables_chars=None).build_prompt("T", files)
+    cut = generator(max_tables_chars=12000).build_prompt("T", files)
+    whole = generator().build_prompt("T", files)
 
     def tables(prompt: str) -> str:
         return prompt.split("(profiled over every row):\n", 1)[1].split("\n\nWrite", 1)[0]
