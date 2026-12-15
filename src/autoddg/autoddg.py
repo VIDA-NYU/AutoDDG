@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from beartype import beartype
 from pandas import DataFrame
 
-from .description import DatasetDescription, DatasetDescriptionGenerator, SearchFocusedDescription
+from .description import (
+    DatasetDescription,
+    DatasetDescriptionGenerator,
+    RecordDescriptionGenerator,
+    RecordFile,
+    SearchFocusedDescription,
+)
 from .evaluation import BaseEvaluator
 from .llm import LLMClient, LocalLLMClient, OpenAICompatibleClient
 from .profiling import SemanticProfiler, profile_dataset, profile_metadata, summarize
@@ -43,6 +50,8 @@ class AutoDDG:
         semantic_model_name (str | None): Override model for semantic profiling.
         topic_temperature (float): Temperature for topic generation.
         evaluator (BaseEvaluator | None): Optional evaluator for quality scoring.
+        record_repository (str): How record descriptions name the repository, e.g.
+            "NYU's research data repository" (see ``describe_record``).
 
     Examples:
         Basic usage with API:
@@ -113,6 +122,7 @@ class AutoDDG:
         semantic_model_name: str | None = None,
         topic_temperature: float = 0.0,
         evaluator: BaseEvaluator | None = None,
+        record_repository: str = "a research data repository",
     ) -> None:
         # Initialize LLM client
         if use_local_llm:
@@ -155,6 +165,12 @@ class AutoDDG:
         self.search_description = SearchFocusedDescription(
             client=llm_client,
             model_name=search_model_name or model_name,
+        )
+        self.record_description_generator = RecordDescriptionGenerator(
+            client=llm_client,
+            model_name=model_name,
+            temperature=description_temperature,
+            repository=record_repository,
         )
         self.evaluator = evaluator
 
@@ -255,6 +271,51 @@ class AutoDDG:
             use_semantic_profile=use_semantic_profile,
             data_topic=data_topic,
             use_topic=use_topic,
+        )
+
+    def describe_record(
+        self,
+        title: str,
+        files: Sequence[RecordFile],
+        documentation: str | None = None,
+        provenance: str | None = None,
+        forbid_unknown_lines: bool = False,
+        relations: str | None = None,
+    ) -> tuple[str, str]:
+        """
+        Produce one description for a whole record (several tables, documentation, a paper)
+
+        ``describe_dataset`` describes one table; a repository record holds several, plus the
+        README that says what they mean and who made them. This writes the record's
+        description from all of it, as a draft for a curator to edit. Pass each table as
+        facts (its profile text and, if known, its column meanings), not as a per-table
+        description.
+
+        For a search-focused version, generate a topic with ``generate_topic`` (the record
+        title, the documentation as ``original_description``, a sample) and pass the record
+        description and topic to ``expand_description_for_search``.
+
+        Args:
+            title: The record's title
+            files: The record's tables (``RecordFile``), in the order to show them
+            documentation: README / codebook text, if the record has one
+            provenance: What a linked paper says about how the data came about, if known
+            forbid_unknown_lines: Also tell the model never to write that something is "not
+                specified" (useful without documentation)
+            relations: Links between the record's files found by the caller (shared key
+                columns, split tables, code that reads a table), one per line
+
+        Returns:
+            (prompt, description)
+        """
+
+        return self.record_description_generator.generate_description(
+            title=title,
+            files=files,
+            documentation=documentation,
+            provenance=provenance,
+            forbid_unknown_lines=forbid_unknown_lines,
+            relations=relations,
         )
 
     def profile_dataframe(
